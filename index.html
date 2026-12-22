@@ -89,6 +89,22 @@ footer{max-width:1510px;margin:0 auto;padding:0 20px 26px;font-size:12px;color:#
 @media(max-width:1080px){.map-details-pair{grid-template-columns:1fr}.territory-summary{position:static}}
 @media(max-width:790px){.map-details-pair{grid-template-columns:1fr}.territory-summary{position:static}}
 
+
+/* El índice de actas tiene su propio espacio, fuera de la ficha lateral.
+   No reutilizar .side-separator: es una línea de un píxel. */
+.acta-panel{grid-column:1/-1;min-width:0;background:white;border:1px solid #d7e3ef;border-radius:14px;padding:18px 20px;scroll-margin-top:16px;box-shadow:0 4px 20px #183b5e10}
+.acta-panel h3{font-size:19px;color:#1b3b57;margin:0 0 6px}
+.acta-panel p{color:#526b82;font-size:13px;line-height:1.6;margin:6px 0 14px}
+.acta-panel a{color:#14679d;overflow-wrap:anywhere}
+.acta-panel details{min-width:0;border-radius:8px}
+.acta-panel>details{border:1px solid #dbe7f3;margin:9px 0;background:#fbfdff;padding:3px 10px}
+.acta-panel details details{background:#fff;border:1px solid #e4edf5;padding:3px 9px}
+.acta-panel summary{overflow-wrap:anywhere}
+.acta-panel ul{padding-left:22px;margin:4px 0 10px;line-height:1.65}
+.acta-shortcut{display:block;margin:7px 0 12px;padding:10px 12px;border-radius:8px;background:#176aa5;color:#fff!important;font-size:13px;font-weight:750;text-decoration:none;text-align:center}
+.acta-shortcut:hover,.acta-shortcut:focus{background:#0d568c;outline:2px solid #176aa5;outline-offset:2px}
+.territory-summary{position:static;overflow:visible}
+@media(max-width:1080px){.acta-panel{padding:14px}.acta-panel>details{padding:3px 8px}}
 </style>
 </head>
 <body>
@@ -142,6 +158,7 @@ footer{max-width:1510px;margin:0 auto;padding:0 20px 26px;font-size:12px;color:#
   <div id="sideTerritoryContent"><h3>República Dominicana</h3><p>Haz clic sobre una provincia, municipio o distrito del mapa para ver su resumen electoral.</p></div>
   <div class="territory-footnote">Datos de resultados municipales de la JCE. Los cargos ganados por partido no equivalen a la votación total por partido.</div>
 </aside>
+<section id="actaPanel" class="acta-panel" aria-label="Actas electorales de la JCE" tabindex="-1"></section>
 </div>
 </main>
 <footer>Fuentes electorales: <a href="https://elecciones2024.jce.gob.do/sala-de-prensa/relacion-general-definitiva-del-computo-del-proceso-municipal-2024" target="_blank" rel="noopener">JCE 2024, relación de electos</a> y <a href="https://jce.gob.do/dependencias/elecciones/elecciones-anteriores" target="_blank" rel="noopener">archivo histórico JCE</a>. Los datos integrados de 2024 contienen 158 alcaldes y 234 directores, según la relación descargada; 2020 agrega 158 alcaldes y 235 directores, desde el Excel oficial de candidatos electos. Los años 2002–2016 siguen pendientes de procesamiento territorial. Los votos de candidatos electos no equivalen a votos totales por partido. El indicador nacional de gobiernos es recuento de cargos y no votación propia. Solo Hato Mayor tiene el agregado partidario registrado en este archivo. Fuentes cartográficas: capas públicas ArcGIS del Estado dominicano (división política, provincias, municipios y distritos) y referencia de conteos de <a href="https://geodom.adatar.do/sf/" target="_blank" rel="noopener">GeoDOM</a>. Es un mapa de consulta y puede reflejar la fecha de la capa disponible, no necesariamente todas las modificaciones legales de 2026. Necesita conexión a internet para cargar los polígonos. En caso de problemas con el servicio, también puedes abrir el <a href="https://fedomu.org.do/mapa/" target="_blank" rel="noopener">mapa provincial y municipal alternativo</a> o el <a href="https://iderd.gob.do/repositorio-de-mapas/division-politico-administrativa-2023/" target="_blank" rel="noopener">mapa oficial IGN 2023</a>.</footer>
@@ -207,18 +224,21 @@ const SIDE_ACTA_PACK="0,0001,bkz,bnb,bna,20tj,20tk,20ti;0,0001A,bkx,bn7,bn6,20tm
 const SIDE_ACTA_ROWS=SIDE_ACTA_PACK.split(';').map(x=>x.split(','));
 function sideActas(year,province,municipality,district,level){
  const key=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]+/g,' ').trim();
- if(Number(year)!==2024 || key(province)!=='HATO MAYOR')return '';
- const isProv=level==='provincia',groups=SIDE_ACTA_GROUPS.map(([m,d],i)=>({m,d,i})).filter(({m,d})=>isProv||(key(m)===key(municipality)&&(level==='municipio'?!d:level==='distrito'&&key(d)===key(district))));
- if(!groups.length)return '';
  const baseFeb="https://elecciones2024.jce.gob.do/relacion-de-votacion-nivel-municipal",baseMay="https://elecciones2024.jce.gob.do/resultados-presidenciales-y-congresuales/relacion-de-votacion";
+ const sources='<p><a href="'+baseFeb+'" target="_blank" rel="noopener noreferrer">Índice oficial municipal (febrero)</a> · <a href="'+baseMay+'" target="_blank" rel="noopener noreferrer">Índice oficial presidencial y congresual (mayo)</a></p>';
+ const title='<h3>Actas electorales JCE · '+Number(year)+'</h3>';
+ if(Number(year)!==2024)return title+'<p>Las actas individuales de este año todavía no están integradas.</p>';
+ if(key(province)!=='HATO MAYOR')return title+'<p>Actualmente se han integrado enlaces individuales de Hato Mayor. La incorporación de las demás provincias y el Distrito Nacional está pendiente. Mientras tanto, consulta los índices oficiales de la JCE:</p>'+sources;
+ const isProv=level==='provincia',groups=SIDE_ACTA_GROUPS.map(([m,d],i)=>({m,d,i})).filter(({m,d})=>isProv||(key(m)===key(municipality)&&(level==='municipio'?!d:level==='distrito'&&key(d)===key(district))));
+ if(!groups.length)return title+'<p>No se encontraron enlaces individuales para esta selección.</p>'+sources;
  const rows=groups.flatMap(({m,d,i})=>SIDE_ACTA_ROWS.filter(r=>Number(r[0])===i));
  const linkCount=rows.reduce((n,r)=>n+r.slice(2).filter(x=>x!=='-').length,0);
  const link=(id,label,index)=>id==='-'?'<li>'+label+': no indexada</li>':'<li><a href="'+(index<3?baseFeb:baseMay)+'?EntryId='+parseInt(id,36)+'&amp;Command=Core_Download" target="_blank" rel="noopener noreferrer">'+label+' (PDF)</a></li>';
- return '<section class="side-separator" aria-label="Actas por colegio"><div class="side-stats-head">Actas JCE 2024 · '+rows.length+' colegios · '+linkCount+' enlaces indexados</div><p class="side-small">El índice enlaza los documentos individuales de JCE. No todos los PDF han sido abiertos. Distrito de mayo referencial por coincidencia de municipio y colegio; no se han transcrito las votaciones de estos documentos.</p>'
+ return '<h3>Actas JCE 2024 · '+rows.length+' colegios · '+linkCount+' enlaces indexados</h3><p>El índice enlaza los documentos individuales de JCE. No todos los PDF han sido abiertos. Distrito de mayo referencial por coincidencia de municipio y colegio; no se han transcrito las votaciones de estos documentos.</p>'
  +groups.map(({m,d,i})=>{const docs=SIDE_ACTA_ROWS.filter(r=>Number(r[0])===i);
  const labels=d?['Dirección distrital','Vocalía por partido','Vocalía preferencial','Presidencia','Senaduría','Diputación · circ. 1']:['Alcaldía','Regiduría por partido','Regiduría preferencial','Presidencia','Senaduría','Diputación · circ. 1'];
  return '<details '+(isProv?'':'open')+'><summary style="cursor:pointer;font-weight:700;padding:8px 0">'+(d?m+' · '+d:m+' · cabecera')+' ('+docs.length+')</summary>'
- +docs.map(r=>'<details style="margin:4px 0 4px 10px"><summary style="cursor:pointer;padding:6px 0">Colegio '+r[1]+'</summary><ul>'+r.slice(2).map((id,n)=>link(id,labels[n],n)).join('')+'</ul></details>').join('')+'</details>';}).join('')+'</section>';
+ +docs.map(r=>'<details style="margin:4px 0 4px 10px"><summary style="cursor:pointer;padding:6px 0">Colegio '+r[1]+'</summary><ul>'+r.slice(2).map((id,n)=>link(id,labels[n],n)).join('')+'</ul></details>').join('')+'</details>';}).join('')+sources;
 }
 function showSide(target){
  if(target)Object.assign(SIDE_TARGET,target);
@@ -226,7 +246,8 @@ function showSide(target){
  const T=SIDE_TARGET,p=T.province,m=T.municipality,d=T.district,level=T.level;
  const holder=$('sideTerritoryContent');if(!holder)return;
  $('sideYearLabel').textContent=String(year);
- const entryHeading='<div class="side-eyebrow">'+sideLevel(level)+' · ELECCIONES '+year+'</div>';
+ const acta=$('actaPanel'); if(acta)acta.innerHTML=sideActas(year,p,m,d,level);
+ const entryHeading='<div class="side-eyebrow">'+sideLevel(level)+' · ELECCIONES '+year+'</div><a class="acta-shortcut" href="#actaPanel">Ver actas electorales ↓</a>';
  const src='<a class="side-source" target="_blank" rel="noopener" href="'+sideSourceUrl(year)+'">Consultar fuente JCE '+year+' ↗</a>';
  const partyCard=(title,party)=>'<div class="side-party-head"><span class="side-party-label">'+title+'</span><div class="side-party-main" style="color:'+(party?electColor(party):'#72859a')+'">'+sidePill(party)+'</div></div>';
  const stats=(values)=>'<div class="side-primary">'+values.map(([v,k])=>'<div><b>'+esc(v)+'</b><small>'+esc(k)+'</small></div>').join('')+'</div>';
@@ -243,7 +264,7 @@ function showSide(target){
   let g=natGovProv(year,p),gPrev=natGovProv(prev,p),owned=natVoteProv(year,p),ownedPrev=natVoteProv(prev,p);let party=voting?owned?.party:g.party;
   let summary=voting?(owned?'Más votos propios provinciales: '+party+'. Se suman las votaciones municipales y distritales, sin duplicar electores.':'Aún no está cargado el desglose partidario completo de esta provincia. No se atribuye un ganador por votos.'):g.tied?'Empate de gobiernos municipales ganados.':'Mayor cantidad de gobiernos locales: '+(g.party||'—')+'.';
   let counts=natRows(year,p),districts=counts.filter(x=>x[3]).length,mayors=counts.length-districts;
-  holder.innerHTML=entryHeading+'<h3>'+esc(p)+'</h3>'+partyCard(voting?'Partido más votado (cuando se ha verificado)':'Partido con más alcaldías y direcciones',party)+stats([[sideEs(mayors),'Municipios'],[sideEs(districts),'Distritos municipales']])+'<p>'+esc(summary)+'</p>'+(voting?(owned?stats([[sideEs(owned.PRM),'Votos propios PRM'],[sideEs(owned.PLD),'Votos propios PLD']])+'<p class="side-small">Votos válidos totales: <b>'+sideEs(owned.valid)+'</b>. Otros partidos combinados: <b>'+sideEs(owned.otros)+'</b>.</p>':'<div class="side-alert warning">La JCE tiene relaciones de electos, pero el total de votos por cada organización todavía está pendiente de integrar en esta provincia.</div>'):partyBars(g.all,'Gobiernos obtenidos por partido'))+otherYear(party,voting?ownedPrev?.party:gPrev.party)+sideActas(year,p,m,d,level)+src;
+  holder.innerHTML=entryHeading+'<h3>'+esc(p)+'</h3>'+partyCard(voting?'Partido más votado (cuando se ha verificado)':'Partido con más alcaldías y direcciones',party)+stats([[sideEs(mayors),'Municipios'],[sideEs(districts),'Distritos municipales']])+'<p>'+esc(summary)+'</p>'+(voting?(owned?stats([[sideEs(owned.PRM),'Votos propios PRM'],[sideEs(owned.PLD),'Votos propios PLD']])+'<p class="side-small">Votos válidos totales: <b>'+sideEs(owned.valid)+'</b>. Otros partidos combinados: <b>'+sideEs(owned.otros)+'</b>.</p>':'<div class="side-alert warning">La JCE tiene relaciones de electos, pero el total de votos por cada organización todavía está pendiente de integrar en esta provincia.</div>'):partyBars(g.all,'Gobiernos obtenidos por partido'))+otherYear(party,voting?ownedPrev?.party:gPrev.party)+src;
   return;
  }
  // Alcaldía o dirección distrital elegida: votos de electos separados de votos partidarios.
@@ -254,7 +275,7 @@ function showSide(target){
  let details=rs?'<p><b>Electo según la JCE:</b> '+(rs.candidate?esc(rs.candidate):'Nombre pendiente de agregar para '+year)+'</p>'+(ballot!=null?stats([[sideEs(ballot),'Votos del candidato electo']]):'<div class="side-alert">Aún no tenemos los votos exactos del candidato electo para esta elección.</div>')+'<p class="side-small">Organización postulante: '+esc(rs.ballot||rs.party)+'</p>':'<div class="side-alert warning">No se encontró un resultado del cargo que coincida con la denominación de esta demarcación. Verifica la fuente JCE.</div>';
  let ownDetails=own?'<div class="side-stats-head">Votación partidaria del territorio</div>'+stats([[sideEs(own.PRM),'PRM (votos propios)'],[sideEs(own.PLD),'PLD (votos propios)']])+'<p class="side-small">Votos válidos: '+sideEs(own.valid)+'. Otros partidos combinados: '+sideEs(own.valid-own.PRM-own.PLD)+'. El mayor de los dos partidos supera a todos los demás juntos.</p>':'<div class="side-alert warning">Pendiente de integrar las casillas partidarias de este territorio. Los votos de la candidatura elegida no se interpretan como todos los votos del partido.</div>';
  let ownWarning=voting&&!own?'<p class="side-small">Se muestra el resultado del cargo como referencia, pero el ganador por votos propios aún no está verificado.</p>':'';
- holder.innerHTML=entryHeading+'<h3>'+esc(name)+'</h3><span class="side-tagline">'+heading+'</span>'+partyCard(voting?'Mayor votación partidaria verificada':'Partido del candidato electo',party)+details+ownWarning+(voting?ownDetails:(own?ownDetails:''))+otherYear(party,voting?ownPrev?.party:older?.party)+sideActas(year,p,m,d,level)+src;
+ holder.innerHTML=entryHeading+'<h3>'+esc(name)+'</h3><span class="side-tagline">'+heading+'</span>'+partyCard(voting?'Mayor votación partidaria verificada':'Partido del candidato electo',party)+details+ownWarning+(voting?ownDetails:(own?ownDetails:''))+otherYear(party,voting?ownPrev?.party:older?.party)+src;
 }
 function sideSelect(level,province,municipality='',district=''){showSide({level,province,municipality,district})}
 
