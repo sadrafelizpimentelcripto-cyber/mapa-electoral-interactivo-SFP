@@ -256,7 +256,7 @@ function sideActas(year,province,municipality,district,level){
  const title='<h3>Actas electorales JCE · '+Number(year)+'</h3>';
  if(Number(year)!==2024)return title+'<p>Las actas individuales de este año todavía no están integradas.</p>';
  if(key(province)!=='HATO MAYOR')return title+'<p>Carpetas oficiales disponibles en las 32 demarcaciones y 158 municipios. Los PDF individuales por colegio están integrados para Hato Mayor; el resto sigue pendiente.</p>'+territoryFolders+sources;
- const isProv=level==='provincia',groups=SIDE_ACTA_GROUPS.map(([m,d],i)=>({m,d,i})).filter(({m,d})=>isProv||(key(m)===key(municipality)&&(level==='municipio'?!d:level==='distrito'&&key(d)===key(district))));
+ const isProv=level==='provincia',groups=SIDE_ACTA_GROUPS.map(([m,d],i)=>({m,d,i})).filter(({m,d})=>isProv||(key(m)===key(municipality)&&(level==='municipio'?!d:level==='distrito'&&key(d)===key(String(district??'').replace(/\s*\(D\.?M\.?\)\s*$/i,'')))));
  if(!groups.length)return title+'<p>No se encontraron enlaces individuales para esta selección.</p>'+territoryFolders+sources;
  const rows=groups.flatMap(({m,d,i})=>SIDE_ACTA_ROWS.filter(r=>Number(r[0])===i));
  const linkCount=rows.reduce((n,r)=>n+r.slice(2).filter(x=>x!=='-').length,0);
